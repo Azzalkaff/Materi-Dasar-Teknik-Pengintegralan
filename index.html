@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Eigen Manual: Master Class</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <script>
+    window.MathJax = {
+        tex: {
+            inlineMath: [['$', '$'], ['\\(', '\\)']],
+            displayMath: [['$$', '$$'], ['\\[', '\\]']],
+            processEscapes: true
+        },
+        options: {
+            ignoreHtmlClass: 'tex2jax_ignore',
+            processHtmlClass: 'tex2jax_process'
+        },
+        svg: { fontCache: 'global' }
+    };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+    <style>
+        /* --- VARIABLES --- */
+        :root {
+            --bg-color: #ffffff;
+            --ink-color: #050505;
+            --paper-grid: #e9e9e9;
+            --font-display: 'Space Grotesk', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --border-thick: 2px solid var(--ink-color);
+            --border-thin: 1px solid var(--ink-color);
+            --shadow-hard: 6px 6px 0px var(--ink-color);
+        }
+
+        /* --- GLOBAL RESET & TYPOGRAPHY --- */
+        body {
+            background-color: var(--bg-color);
+            color: var(--ink-color);
+            font-family: var(--font-body);
+            line-height: 1.8;
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, var(--paper-grid) 1px, transparent 1px),
+                              linear-gradient(to bottom, var(--paper-grid) 1px, transparent 1px);
+            padding-bottom: 5rem;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: var(--font-display);
+            color: var(--ink-color);
+            letter-spacing: -0.02em;
+        }
+
+        h1 { font-size: 4rem; font-weight: 700; line-height: 1; margin-bottom: 1.5rem; }
+        h2 { font-size: 2.2rem; font-weight: 700; margin-top: 3rem; margin-bottom: 1.5rem; border-bottom: var(--border-thick); display: inline-block; padding-bottom: 0.5rem; }
+        
+        p { margin-bottom: 1.5rem; font-size: 1.1rem; }
+        strong { font-weight: 700; }
+
+        /* --- COMPONENTS --- */
+        .content-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--bg-color);
+            border-left: var(--border-thick);
+            border-right: var(--border-thick);
+            padding: 4rem;
+            min-height: 100vh;
+            box-shadow: 0 0 50px rgba(0,0,0,0.05);
+        }
+
+        .brutal-card {
+            background: white;
+            border: var(--border-thin);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            transition: transform 0.2s ease;
+        }
+        .brutal-card:hover {
+            transform: translate(-3px, -3px);
+            box-shadow: var(--shadow-hard);
+            border: var(--border-thick);
+        }
+
+        .definition-box {
+            background: #f8f9fa;
+            border-left: 6px solid var(--ink-color);
+            padding: 1.5rem;
+            font-family: var(--font-mono);
+            margin: 2rem 0;
+        }
+
+        .math-display {
+            font-size: 1.25rem;
+            padding: 2rem;
+            text-align: center;
+            background: white;
+            border: var(--border-thin);
+            margin: 2rem 0;
+            overflow-x: auto;
+        }
+
+        .tag {
+            display: inline-block;
+            background: var(--ink-color);
+            color: white;
+            padding: 4px 12px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        /* --- NAVIGATION (Top Sticky) --- */
+        .top-nav {
+            position: sticky;
+            top: 0;
+            background: rgba(255,255,255,0.95);
+            border-bottom: var(--border-thick);
+            z-index: 1000;
+            padding: 1rem 0;
+            backdrop-filter: blur(5px);
+        }
+        .nav-link {
+            font-family: var(--font-mono);
+            color: #666;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--ink-color);
+            text-decoration: underline;
+        }
+
+        /* Responsive Fixes */
+        @media (max-width: 992px) {
+            .content-container { padding: 2rem 1.5rem; border: none; }
+            h1 { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <div class="container d-flex justify-content-center overflow-auto">
+            <ul class="nav">
+                <nav class="top-nav sticky-top bg-white border-bottom border-dark">
+    <div class="container d-flex justify-content-center overflow-auto py-3">
+        <a class="nav-link mx-2" href="#intuisi">INTUISI</a>
+        <a class="nav-link mx-2" href="#teorema">TEOREMA</a>
+        <a class="nav-link mx-2" href="#subs-u">SUBS-U</a>
+        <a class="nav-link mx-2" href="#by-parts">BY PARTS</a>
+        <a class="nav-link mx-2" href="#partial">PARTIAL</a>
+        <a class="nav-link mx-2" href="#akar">AKAR</a>
+        <a class="nav-link mx-2" href="#trig-power">TRIG POWER</a>
+        <a class="nav-link mx-2" href="#trig-subs">TRIG SUBS</a>
+    </div>
+</nav>
+                </ul>
+        </div>
+    </nav>
+
+    <div class="content-container">
+        
+    
+
+<section id="intro" class="mb-5 pb-5 text-center">
+    <div class="mb-3"><span class="tag">MATEMATIKA TERAPAN LANJUTAN: PAK EBANG</span></div>
+    <h1>TEKNIK<br>PENGINTEGRALAN.</h1>
+    <p class="lead mx-auto" style="max-width: 750px;">
+        Panduan komprehensif <strong>Teknik Pengintegralan</strong>. 
+        Seni merekonstruksi "Total" dari "Laju Perubahan" (Rate of Change).
+    </p>
+
+<section id="intuisi" class="mb-5 py-5">
+    <div class="mb-4">
+        <span class="tag bg-black text-white px-2 py-1"></span>
+        <h2 class="display-5 fw-bold mt-2">The Reconstruction</h2>
+        <p class="text-muted lead" style="max-width: 600px;">Diferensiasi adalah tentang membedah (slicing). Integrasi adalah tentang menumpuk (stacking).</p>
+    </div>
+    
+    <div class="row g-0 border-top border-bottom border-dark">
+        <div class="col-md-6 border-end border-dark p-4 p-lg-5">
+            <small class="font-monospace text-muted text-uppercase d-block mb-3">Derivative (Turunan)</small>
+            <h4 class="fw-bold mb-3">Penghancuran Dimensi</h4>
+            <p class="mb-4">Kita mengambil fungsi utuh $F(x)$ dan melihat seberapa cepat ia berubah sesaat.</p>
+            <div class="d-flex align-items-center text-muted font-monospace">
+                <span class="me-2">Posisi $\to$ Kecepatan</span>
+                <span class="badge bg-light text-dark border border-secondary rounded-0">Analisis</span>
+            </div>
+        </div>
+
+        <div class="col-md-6 p-4 p-lg-5 bg-light">
+            <small class="font-monospace text-primary text-uppercase d-block mb-3">Integral (Antiderivative)</small>
+            <h4 class="fw-bold mb-3">Pembalikan Waktu</h4>
+            <p class="mb-4">Kita diberikan serpihan laju perubahan $f(x)$, dan diminta menebak bentuk aslinya $F(x)$.</p>
+            <div class="d-flex align-items-center font-monospace text-dark">
+                <span class="fw-bold me-2">$\int f(x)dx = F(x) + C$</span>
+                <span class="badge bg-black text-white rounded-0">Sintesis</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="teorema" class="mb-5 py-5 border-top border-dark">
+    <div class="mb-5">
+        <span class="tag bg-black text-white px-2 py-1"></span>
+        <h2 class="display-5 fw-bold mt-2">Fundamental Theorem</h2>
+        <p class="text-muted lead">Hubungan suci antara Area dan Laju Perubahan.</p>
+    </div>
+
+    <div class="math-display">
+        $$ \int_{a}^{b} f(x) dx = F(b) - F(a) $$
+    </div>
+
+    <div class="row g-4 mt-3">
+        <div class="col-md-4">
+            <div class="brutal-card h-100">
+                <h5 class="font-monospace">INPUT: f(x)</h5>
+                <p class="small text-muted">Sebuah kurva yang merepresentasikan "seberapa cepat" sesuatu bertambah.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="brutal-card h-100 bg-black text-white">
+                <h5 class="font-monospace">PROCESS: $\int$</h5>
+                <p class="small text-white-50">Mesin penjumlah (Summation) yang berjalan kontinu dari titik $a$ ke $b$.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="brutal-card h-100">
+                <h5 class="font-monospace">OUTPUT: Area</h5>
+                <p class="small text-muted">Akumulasi total perubahan. Jarak tempuh, Volume, atau Total Kerja.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="subs-u" class="mb-5 py-5 border-top border-dark">
+    <div class="mb-5">
+        <span class="tag bg-black text-white px-2 py-1">TEKNIK 01</span>
+        <h2 class="display-5 fw-bold mt-2">U-Substitution</h2>
+        <p class="font-monospace mt-3">STRATEGI: <strong class="bg-warning px-2">Reverse Chain Rule</strong></p>
+        <p class="text-muted">Masalah integral seringkali terjadi karena variabelnya "ruwet". Kita ganti "topeng" variabelnya.</p>
+    </div>
+
+    <div class="d-flex flex-column gap-5">
+        
+        <div class="row g-0">
+            <div class="col-md-3 border-end border-dark pe-4 text-md-end">
+                <span class="font-monospace fw-bold text-muted">RECOGNITION</span>
+                <h5 class="fw-bold m-0">The Pattern</h5>
+            </div>
+            <div class="col-md-9 ps-md-4">
+                <p class="mb-2">Cari fungsi yang turunannya <strong>juga ada</strong> di dalam integral.</p>
+                <div class="ps-3 border-start border-2 border-dark">
+                    $$ \int g(f(x)) \cdot f'(x) dx $$
+                </div>
+                <p class="mt-2 small text-muted">Lihat $f(x)$? Lihat $f'(x)$ di sebelahnya? Itu kuncinya.</p>
+            </div>
+        </div>
+
+        <div class="row g-0 align-items-center bg-light border-top border-bottom border-dark py-4">
+            <div class="col-md-3 text-md-end pe-4">
+                <span class="font-monospace text-danger fw-bold">ALGORITMA</span>
+            </div>
+            <div class="col-md-9 ps-md-4 border-start border-danger border-3">
+                <ol class="font-monospace mb-0">
+                    <li>Pilih $u = \text{bagian yang ribet}$.</li>
+                    <li>Cari $du$ (turunan dari $u$).</li>
+                    <li>Ganti semua $x$ dan $dx$ menjadi $u$ dan $du$.</li>
+                    <li>Selesaikan integral mudah dalam dunia $u$.</li>
+                    <li>Kembalikan ke $x$.</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="mb-5">
+            <h5 class="font-monospace fw-bold mb-3 border-bottom d-inline-block border-dark">STUDI KASUS</h5>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="p-4 border border-dark h-100 d-flex align-items-center justify-content-center flex-column">
+                        <span class="small text-muted mb-2">Problem</span>
+                        <h4 class="m-0">$$ \int 2x \cdot e^{x^2} dx $$</h4>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-4 bg-light h-100 small text-muted">
+                        <strong>EKSEKUSI:</strong><br><br>
+                        1. Misal $u = x^2$ (Pangkatnya ribet)<br>
+                        2. Maka $du = 2x dx$<br>
+                        3. Substitusi: $\int e^u du$<br>
+                        4. Hasil: $e^u + C$<br>
+                        5. <strong>Final: $e^{x^2} + C$</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<section id="by-parts" class="mb-5 py-5">
+    <div class="mb-4">
+        <span class="tag bg-black text-white px-2 py-1">TEKNIK 02</span>
+        <h2 class="display-5 fw-bold mt-2">Integration by Parts</h2>
+        <p class="text-muted lead">Jika Substitusi gagal, kita menukar integral sulit dengan integral yang lebih mudah.</p>
+    </div>
+
+    <div class="math-display">
+        $$ \int u \, dv = uv - \int v \, du $$
+    </div>
+
+    <div class="row g-0 border border-dark mb-5">
+        <div class="col-lg-6 border-end border-dark p-4">
+            <h5 class="fw-bold mb-3">Intuisi "Reverse Product Rule"</h5>
+            <p>Berasal dari turunan perkalian: $(uv)' = u'v + uv'$. Kita mengintegralkan kedua sisi dan memindah ruaskan.</p>
+            <div class="alert alert-warning border-dark rounded-0 text-dark mt-3">
+                <strong>Goal:</strong> Memilih $u$ yang menjadi sederhana saat diturunkan, dan $dv$ yang mudah diintegralkan.
+            </div>
+        </div>
+
+        <div class="col-lg-6 p-4 bg-light">
+            <h5 class="fw-bold mb-3">Prioritas Memilih $u$ (LIATE)</h5>
+            <ul class="list-unstyled font-monospace">
+                <li class="mb-2"><span class="fw-bold text-danger">L</span> - Logarithmic ($\ln x$) <span class="text-muted">// Prioritas Utama</span></li>
+                <li class="mb-2"><span class="fw-bold text-danger">I</span> - Inverse Trig ($\arcsin x$)</li>
+                <li class="mb-2"><span class="fw-bold">A</span> - Algebraic ($x^2, 3x$)</li>
+                <li class="mb-2"><span class="fw-bold">T</span> - Trigonometric ($\sin x$)</li>
+                <li><span class="fw-bold">E</span> - Exponential ($e^x$) <span class="text-muted">// Jangan jadikan u</span></li>
+            </ul>
+        </div>
+    </div>
+        <div class="mt-5 pt-5 border-top border-dark">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+        <h5 class="font-monospace fw-bold m-0 bg-black text-white px-3 py-1">STUDI KASUS: PARTS</h5>
+        <span class="small font-monospace text-muted">TARGET: Hilangkan Logaritma</span>
+    </div>
+
+    <div class="p-4 border border-dark mb-4 text-center bg-light">
+        <span class="math-display bg-transparent border-0 p-0 m-0">$$ \int x \ln(x) \, dx $$</span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="border border-dark p-4 h-100 position-relative">
+                <span class="badge bg-black text-white position-absolute top-0 start-0 m-3 rounded-0">SETUP</span>
+                <div class="mt-4 font-monospace">
+                    <p class="text-muted small mb-1">MENGGUNAKAN LIATE:</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2 border-bottom border-dark pb-1">
+                            <strong>u = ln(x)</strong> <br>
+                            <span class="small text-muted">&rarr; du = (1/x) dx</span>
+                        </li>
+                        <li>
+                            <strong>dv = x dx</strong> <br>
+                            <span class="small text-muted">&rarr; v = (1/2)x²</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="bg-light border border-dark p-4 h-100">
+                <span class="font-monospace fw-bold text-muted small">// EKSEKUSI RUMUS (uv - ∫v du)</span>
+                <div class="math-display bg-white border-dark my-3 py-3 text-start ps-3" style="font-size: 1rem;">
+                    $$ = (\ln x)(\tfrac{1}{2}x^2) - \int (\tfrac{1}{2}x^2)(\tfrac{1}{x}) dx $$
+                </div>
+                <p class="font-monospace small mb-1">Sederhanakan integral belakang:</p>
+                <p class="mb-0 font-monospace">
+                    $= \frac{1}{2}x^2 \ln x - \frac{1}{2} \int x \, dx$ <br>
+                    <span class="fw-bold bg-warning px-1 mt-2 d-inline-block">$= \frac{1}{2}x^2 \ln x - \frac{1}{4}x^2 + C$</span>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+
+<section id="partial" class="mb-5 py-5 border-top border-dark">
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <span class="tag bg-black text-white px-2 py-1">TEKNIK 03</span>
+            <h3 class="fw-bold mt-3">Partial Fractions</h3>
+            <p class="text-muted">Memecah pecahan monster menjadi pecahan kecil yang jinak.</p>
+        </div>
+        <div class="col-lg-8">
+            <p class="lead fw-bold mb-4">
+                Kapan digunakan? Saat kita bertemu fungsi Rasional (Polinomial dibagi Polinomial).
+            </p>
+            <div class="math-display py-3 my-0 mb-4">
+                $$ \frac{1}{x^2 - 1} \rightarrow \frac{A}{x-1} + \frac{B}{x+1} $$
+            </div>
+            
+            <div class="mt-5 pt-5 border-top border-dark">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+        <h5 class="font-monospace fw-bold m-0 bg-black text-white px-3 py-1">STUDI KASUS: PECAHAN</h5>
+        <span class="small font-monospace text-muted">TARGET: Pecah Monster</span>
+    </div>
+    
+    <div class="row g-0 border border-dark mb-4">
+        <div class="col-md-2 bg-light border-end border-dark p-1 d-flex align-items-center justify-content-center">
+            <span class="font-monospace fw-bold">SOAL:</span>
+        </div>
+        <div class="col-md-2 p-3 text-center">
+             $$ \int \frac{5x - 3}{(x-3)(x+1)} \, dx = \frac{A}{x-3} + \frac{B}{x+1} $$
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="border border-dark p-3 position-relative h-100">
+                <span class="badge bg-dark text-white rounded-0 position-absolute top-0 end-0">MENCARI A</span>
+                <p class="font-monospace small mt-3 text-muted">Tutup (x-3), masukkan x = 3</p>
+                <hr>
+                <div class="text-center font-monospace">
+                    $A = \frac{5(3)-3}{(3)+1} = \frac{12}{4}$ <br>
+                    <h3 class="fw-bold mt-2">A = 3</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="border border-dark p-3 position-relative h-100">
+                <span class="badge bg-dark text-white rounded-0 position-absolute top-0 end-0">MENCARI B</span>
+                <p class="font-monospace small mt-3 text-muted">Tutup (x+1), masukkan x = -1</p>
+                <hr>
+                <div class="text-center font-monospace">
+                    $B = \frac{5(-1)-3}{(-1)-3} = \frac{-8}{-4}$ <br>
+                    <h3 class="fw-bold mt-2">B = 2</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="p-3 bg-black text-white text-center font-monospace border border-dark">
+        <span class="text-white-50 small d-block mb-1">// FINAL INTEGRATION</span>
+        $$ 3 \ln|x-3| + 2 \ln|x+1| + C $$
+    </div>
+</div>
+</section>
+
+<section id="akar" class="mb-5 py-5 border-top border-dark">
+    <div class="row align-items-center">
+        <div class="col-lg-5">
+            <span class="tag bg-black text-white px-2 py-1">TEKNIK 03b</span>
+            <h3 class="fw-bold mt-2">Rationalizing Roots</h3>
+            <p class="text-muted">Trik khusus untuk bentuk akar linear $\sqrt[n]{ax+b}$.</p>
+            <p>Kadang $u$-sub biasa gagal menghilangkan akar. Solusinya? <strong>Jadikan akar itu sebagai u.</strong></p>
+        </div>
+        <div class="col-lg-7">
+            <div class="brutal-card bg-light">
+                <div class="d-flex justify-content-between border-bottom border-dark pb-2 mb-3">
+                    <span class="font-monospace fw-bold">CONTOH KASUS</span>
+                    <span class="font-monospace text-danger">Purcell 7.3</span>
+                </div>
+                
+                <div class="math-display bg-white py-2 mb-3">
+                    $$ \int x \sqrt{x+1} \, dx $$
+                </div>
+
+                <div class="row font-monospace small">
+                    <div class="col-6 border-end border-dark">
+                        <strong class="d-block text-muted mb-1">JANGAN:</strong>
+                        $u = x+1$ <br>
+                        $\sqrt{u}$ masih tersisa.
+                    </div>
+                    <div class="col-6 ps-4">
+                        <strong class="d-block text-dark mb-1">LAKUKAN:</strong>
+                        $u = \sqrt{x+1}$ <br>
+                        $u^2 = x+1 \to x = u^2 - 1$ <br>
+                        $2u du = dx$
+                    </div>
+                </div>
+                
+                <div class="mt-3 p-2 bg-black text-white text-center font-monospace small">
+                    Integral Baru: $\int (u^2-1) \cdot u \cdot 2u \, du$ (Polinomial Biasa!)
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="trig-power" class="mb-5 py-5 border-top border-dark">
+    <div class="mb-5">
+        <span class="tag bg-black text-white px-2 py-1">TEKNIK 03</span>
+        <h2 class="display-5 fw-bold mt-2">Trigonometric Powers</h2>
+        <p class="font-monospace mt-3">TARGET: <strong class="bg-warning px-2">$\int \sin^m x \cos^n x \, dx$</strong></p>
+        <p class="text-muted">Masalah pangkat trigonometri diselesaikan dengan melihat paritas pangkatnya: <strong>Ganjil</strong> atau <strong>Genap</strong>.</p>
+    </div>
+
+    <div class="row g-4">
+        
+        <div class="col-md-6">
+            <div class="border border-dark h-100 position-relative">
+                <div class="p-3 bg-black text-white border-bottom border-dark">
+                    <h5 class="font-monospace m-0">KASUS A: ADA PANGKAT GANJIL</h5>
+                </div>
+                <div class="p-4">
+                    <p class="font-monospace small text-muted mb-3">// STRATEGY: SAVE ONE</p>
+                    <p>Jika pangkat $\sin$ atau $\cos$ ganjil, "simpan" satu faktor untuk dijadikan $du$.</p>
+                    
+                    <div class="alert alert-light border border-dark rounded-0 mt-3">
+                        <strong class="d-block font-monospace mb-2">Contoh: $\sin^3 x$</strong>
+                        <ol class="small mb-0 ps-3">
+                            <li>Pecah: $\sin^2 x \cdot \mathbf{\sin x}$</li>
+                            <li>Ubah sisa: $\sin^2 x = (1-\cos^2 x)$</li>
+                            <li>Substitusi: $u = \cos x$</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="border border-dark h-100 position-relative bg-light">
+                <div class="p-3 border-bottom border-dark">
+                    <h5 class="font-monospace m-0">KASUS B: SEMUA GENAP</h5>
+                </div>
+                <div class="p-4">
+                    <p class="font-monospace small text-muted mb-3">// STRATEGY: HALF ANGLE</p>
+                    <p>Jika tidak ada yang ganjil, kita harus menurunkan derajat pangkat menggunakan identitas sudut rangkap.</p>
+                    
+                    <div class="math-display py-3 my-3 bg-white border border-dark" style="font-size: 0.9rem">
+                        $$ \sin^2 x = \frac{1 - \cos 2x}{2} $$
+                        $$ \cos^2 x = \frac{1 + \cos 2x}{2} $$
+                    </div>
+                    <p class="small text-muted mb-0">Lakukan berulang sampai pangkat 2 hilang.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 pt-4 border-top border-dark border-dashed">
+        <h6 class="font-monospace fw-bold mb-3">⚡ STUDI KASUS: ODD POWER</h6>
+        <div class="row g-0 align-items-center border border-dark">
+            <div class="col-md-4 bg-light p-3 text-center border-end border-dark">
+                $$ \int \sin^3 x \cos^2 x \, dx $$
+            </div>
+            <div class="col-md-8 p-3">
+                <ul class="list-unstyled font-monospace small mb-0">
+                    <li class="mb-2"><span class="fw-bold me-2">1. SIMPAN:</span> $\sin^2 x \cos^2 x \cdot (\sin x dx)$</li>
+                    <li class="mb-2"><span class="fw-bold me-2">2. UBAH:</span> $(1-\cos^2 x) \cos^2 x \cdot (\sin x dx)$</li>
+                    <li class="mb-0"><span class="fw-bold me-2">3. SUBST:</span> $u = \cos x$, $du = -\sin x dx$</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+        <section id="trig-subs" class="mb-5 py-5">
+    <div class="mb-5">
+        <span class="tag bg-black text-white px-2 py-1">TEKNIK 04</span>
+        <h2 class="display-5 fw-bold mt-2">Trigonometric Substitution</h2>
+        <p class="text-muted lead">Menggunakan Pythagoras untuk menghancurkan bentuk akar.</p>
+    </div>
+
+    <div class="row g-0 border border-dark">
+        <div class="col-md-4 border-end border-dark p-4 text-center bg-light">
+            <h5 class="font-monospace mb-3">Bentuk: $\sqrt{a^2 - x^2}$</h5>
+            <p class="small text-muted">Mengingatkan pada sisi tegak segitiga.</p>
+            <hr>
+            <p class="fw-bold">Substitusi: $x = a \sin \theta$</p>
+            <p class="small">Identitas: $1 - \sin^2 = \cos^2$</p>
+        </div>
+        <div class="col-md-4 border-end border-dark p-4 text-center">
+            <h5 class="font-monospace mb-3">Bentuk: $\sqrt{a^2 + x^2}$</h5>
+            <p class="small text-muted">Mengingatkan pada sisi miring (hipotenusa).</p>
+            <hr>
+            <p class="fw-bold">Substitusi: $x = a \tan \theta$</p>
+            <p class="small">Identitas: $1 + \tan^2 = \sec^2$</p>
+        </div>
+        <div class="col-md-4 p-4 text-center bg-light">
+            <h5 class="font-monospace mb-3">Bentuk: $\sqrt{x^2 - a^2}$</h5>
+            <p class="small text-muted">Mengingatkan pada sisi alas.</p>
+            <hr>
+            <p class="fw-bold">Substitusi: $x = a \sec \theta$</p>
+            <p class="small">Identitas: $\sec^2 - 1 = \tan^2$</p>
+        </div>
+    </div>
+	<div class="mt-5 p-4 bg-light border border-dark">
+    <div class="row align-items-center">
+        <div class="col-lg-4 text-center">
+            <h5 class="font-monospace fw-bold mb-2">CONTOH KASUS</h5>
+            <div class="math-display bg-white py-3">
+                $$ \int \sqrt{9 - x^2} \, dx $$
+            </div>
+            <p class="small text-muted mt-2">Bentuk $a^2 - x^2$ dengan $a=3$.</p>
+        </div>
+        <div class="col-lg-8 border-start border-dark ps-lg-4">
+            <div class="d-flex flex-column gap-3">
+                <div class="d-flex">
+                    <span class="badge bg-black text-white font-monospace me-3" style="height:fit-content">01</span>
+                    <div>
+                        <strong class="font-monospace d-block">Substitusi</strong>
+                        <span class="small text-muted">Misal $x = 3\sin\theta$, maka $dx = 3\cos\theta \, d\theta$.</span>
+                    </div>
+                </div>
+                <div class="d-flex">
+                    <span class="badge bg-black text-white font-monospace me-3" style="height:fit-content">02</span>
+                    <div>
+                        <strong class="font-monospace d-block">Transformasi</strong>
+                        <span class="small text-muted">Akar menjadi: $\sqrt{9 - 9\sin^2\theta} = \sqrt{9\cos^2\theta} = 3\cos\theta$.</span>
+                    </div>
+                </div>
+                <div class="d-flex">
+                    <span class="badge bg-black text-white font-monospace me-3" style="height:fit-content">03</span>
+                    <div>
+                        <strong class="font-monospace d-block">Integral Baru</strong>
+                        <span class="small text-muted">$\int (3\cos\theta) \cdot (3\cos\theta \, d\theta) = 9 \int \cos^2\theta \, d\theta$</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+		
+        <footer class="pt-5 mt-5 border-top border-dark text-center">
+    <p class="font-monospace small text-muted">TITIP SALAM KE TETEH AMANDA BROWNIES</p>
+</footer>
+
+     
+
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if(window.MathJax) {
+                // Ensure MathJax re-renders if needed dynamically
+                MathJax.typesetPromise();
+            }
+        });
+    </script>
+</body>
+</html>
